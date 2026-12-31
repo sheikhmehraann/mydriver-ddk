@@ -13,10 +13,7 @@ TARGETS=(
   android15-6.6
   android16-6.6
   android16-6.12
-  android17-6.12
   android17-6.18
-  android18-6.18
-  android18-7.3
 )
 
 for target in "${TARGETS[@]}"; do
