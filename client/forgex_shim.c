@@ -1,5 +1,4 @@
 #define _GNU_SOURCE
-#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
@@ -38,12 +37,27 @@ struct shim_tracker {
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static int g_fd = -1;
 static struct shim_tracker g_trackers[MAX_SHIM_TRACKERS];
-static long (*real_syscall)(long, ...) = NULL;
 
-static void resolve_real_syscall(void)
+static inline long raw_syscall6(long n, long a1, long a2, long a3,
+				long a4, long a5, long a6)
 {
-	if (!real_syscall)
-		real_syscall = (long (*)(long, ...))dlsym(RTLD_NEXT, "syscall");
+	register long x8 __asm__("x8") = n;
+	register long x0 __asm__("x0") = a1;
+	register long x1 __asm__("x1") = a2;
+	register long x2 __asm__("x2") = a3;
+	register long x3 __asm__("x3") = a4;
+	register long x4 __asm__("x4") = a5;
+	register long x5 __asm__("x5") = a6;
+
+	__asm__ volatile("svc #0"
+			 : "+r"(x0)
+			 : "r"(x8), "r"(x1), "r"(x2), "r"(x3), "r"(x4), "r"(x5)
+			 : "memory", "cc");
+	if (x0 < 0 && x0 >= -4095) {
+		errno = (int)(-x0);
+		return -1;
+	}
+	return x0;
 }
 
 static int ensure_driver(void)
@@ -341,8 +355,6 @@ long syscall(long number, ...)
 	long a1, a2, a3, a4, a5, a6;
 	long ret;
 
-	resolve_real_syscall();
-
 	va_start(ap, number);
 	a1 = va_arg(ap, long);
 	a2 = va_arg(ap, long);
@@ -390,5 +402,5 @@ long syscall(long number, ...)
 		return ret;
 	}
 
-	return real_syscall(number, a1, a2, a3, a4, a5, a6);
+	return raw_syscall6(number, a1, a2, a3, a4, a5, a6);
 }
