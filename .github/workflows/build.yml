@@ -85,7 +85,7 @@ jobs:
             --enable CFI_ICALL_NORMALIZE_INTEGERS
           make ARCH=arm64 LLVM=1 LLVM_IAS=1 HOSTCFLAGS="-Wno-error=incompatible-pointer-types-discards-qualifiers -I/usr/include/libdwarf" olddefconfig
           make -j"$(nproc)" ARCH=arm64 LLVM=1 LLVM_IAS=1 HOSTCFLAGS="-Wno-error=incompatible-pointer-types-discards-qualifiers -I/usr/include/libdwarf" modules_prepare
-          make -j"$(nproc)" ARCH=arm64 LLVM=1 LLVM_IAS=1 HOSTCFLAGS="-Wno-error=incompatible-pointer-types-discards-qualifiers -I/usr/include/libdwarf" vmlinux Module.symvers
+          make -j"$(nproc)" ARCH=arm64 LLVM=1 LLVM_IAS=1 HOSTCFLAGS="-Wno-error=incompatible-pointer-types-discards-qualifiers -I/usr/include/libdwarf" vmlinux modules
       - name: Build mydriver.ko for 6.12.58-android16-6
         run: |
           make -C /tmp/k61258 M="$GITHUB_WORKSPACE/driver" ARCH=arm64 LLVM=1 LLVM_IAS=1 HOSTCFLAGS="-Wno-error=incompatible-pointer-types-discards-qualifiers -I/usr/include/libdwarf" modules -j"$(nproc)"
