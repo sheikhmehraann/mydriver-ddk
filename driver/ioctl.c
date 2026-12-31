@@ -175,6 +175,28 @@ long mydriver_unlocked_ioctl(struct file *file, unsigned int cmd, unsigned long 
 			ret = -EFAULT;
 		break;
 	}
+	case MYDRIVER_IOCTL_HWBP_INSTALL_EX: {
+		struct mydriver_hwbp_install_ex_req req;
+
+		if (copy_from_user(&req, (const void __user *)arg, sizeof(req))) {
+			ret = -EFAULT;
+			break;
+		}
+		ret = mydriver_hwbp_install_ex(&req);
+		if (!ret && copy_to_user((void __user *)arg, &req, sizeof(req)))
+			ret = -EFAULT;
+		break;
+	}
+	case MYDRIVER_IOCTL_HWBP_SET_OVERRIDES: {
+		struct mydriver_hwbp_overrides_req req;
+
+		if (copy_from_user(&req, (const void __user *)arg, sizeof(req))) {
+			ret = -EFAULT;
+			break;
+		}
+		ret = mydriver_hwbp_set_overrides(&req);
+		break;
+	}
 	default:
 		ret = -ENOTTY;
 		break;

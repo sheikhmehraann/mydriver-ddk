@@ -157,6 +157,21 @@ struct mydriver_refine_req {
 #define MYDRIVER_BP_WRITE 2U
 #define MYDRIVER_BP_RW    3U
 
+#define MYDRIVER_MAX_HWBP_OVERRIDES 10U
+
+#define MYDRIVER_OV_NONE   0U
+#define MYDRIVER_OV_GP     1U
+#define MYDRIVER_OV_FP_D   2U
+#define MYDRIVER_OV_FPSR   3U
+#define MYDRIVER_OV_PC     4U
+#define MYDRIVER_OV_FP_S   5U
+
+struct mydriver_hwbp_override {
+	uint32_t type;
+	uint32_t reg;
+	uint64_t val;
+};
+
 struct mydriver_hwbp_install_req {
 	int32_t pid;
 	int32_t tid;
@@ -165,6 +180,25 @@ struct mydriver_hwbp_install_req {
 	uint32_t bp_len;
 	uint32_t tracker_id;
 	uint32_t reserved;
+};
+
+struct mydriver_hwbp_install_ex_req {
+	int32_t pid;
+	int32_t tid;
+	uint64_t addr;
+	uint32_t bp_type;
+	uint32_t bp_len;
+	uint32_t flags;
+	uint32_t override_count;
+	uint32_t tracker_id;
+	uint32_t reserved;
+	struct mydriver_hwbp_override overrides[MYDRIVER_MAX_HWBP_OVERRIDES];
+};
+
+struct mydriver_hwbp_overrides_req {
+	uint32_t tracker_id;
+	uint32_t override_count;
+	struct mydriver_hwbp_override overrides[MYDRIVER_MAX_HWBP_OVERRIDES];
 };
 
 struct mydriver_hwbp_event {
@@ -183,18 +217,20 @@ struct mydriver_hwbp_poll_req {
 	uint64_t events_ptr;
 };
 
-#define MYDRIVER_IOCTL_GET_INFO      _IOR(MYDRIVER_IOC_MAGIC, 0x01, struct mydriver_info)
-#define MYDRIVER_IOCTL_SET_ENABLED   _IOW(MYDRIVER_IOC_MAGIC, 0x02, uint32_t)
-#define MYDRIVER_IOCTL_RW_SINGLE     _IOWR(MYDRIVER_IOC_MAGIC, 0x03, struct mydriver_rw_req)
-#define MYDRIVER_IOCTL_RW_BATCH      _IOWR(MYDRIVER_IOC_MAGIC, 0x04, struct mydriver_batch_req)
-#define MYDRIVER_IOCTL_V2P_BATCH     _IOWR(MYDRIVER_IOC_MAGIC, 0x05, struct mydriver_v2p_req)
-#define MYDRIVER_IOCTL_READ_CHAIN    _IOWR(MYDRIVER_IOC_MAGIC, 0x06, struct mydriver_chain_req)
-#define MYDRIVER_IOCTL_ENUM_REGIONS  _IOWR(MYDRIVER_IOC_MAGIC, 0x07, struct mydriver_enum_regions_req)
-#define MYDRIVER_IOCTL_SCAN          _IOWR(MYDRIVER_IOC_MAGIC, 0x08, struct mydriver_scan_req)
-#define MYDRIVER_IOCTL_SCAN_REFINE   _IOWR(MYDRIVER_IOC_MAGIC, 0x09, struct mydriver_refine_req)
-#define MYDRIVER_IOCTL_HWBP_INSTALL  _IOWR(MYDRIVER_IOC_MAGIC, 0x0A, struct mydriver_hwbp_install_req)
-#define MYDRIVER_IOCTL_HWBP_REMOVE   _IOW(MYDRIVER_IOC_MAGIC, 0x0B, uint32_t)
-#define MYDRIVER_IOCTL_HWBP_CLEAR    _IO(MYDRIVER_IOC_MAGIC, 0x0C)
-#define MYDRIVER_IOCTL_HWBP_POLL     _IOWR(MYDRIVER_IOC_MAGIC, 0x0D, struct mydriver_hwbp_poll_req)
+#define MYDRIVER_IOCTL_GET_INFO            _IOR(MYDRIVER_IOC_MAGIC, 0x01, struct mydriver_info)
+#define MYDRIVER_IOCTL_SET_ENABLED         _IOW(MYDRIVER_IOC_MAGIC, 0x02, uint32_t)
+#define MYDRIVER_IOCTL_RW_SINGLE           _IOWR(MYDRIVER_IOC_MAGIC, 0x03, struct mydriver_rw_req)
+#define MYDRIVER_IOCTL_RW_BATCH            _IOWR(MYDRIVER_IOC_MAGIC, 0x04, struct mydriver_batch_req)
+#define MYDRIVER_IOCTL_V2P_BATCH           _IOWR(MYDRIVER_IOC_MAGIC, 0x05, struct mydriver_v2p_req)
+#define MYDRIVER_IOCTL_READ_CHAIN          _IOWR(MYDRIVER_IOC_MAGIC, 0x06, struct mydriver_chain_req)
+#define MYDRIVER_IOCTL_ENUM_REGIONS        _IOWR(MYDRIVER_IOC_MAGIC, 0x07, struct mydriver_enum_regions_req)
+#define MYDRIVER_IOCTL_SCAN                _IOWR(MYDRIVER_IOC_MAGIC, 0x08, struct mydriver_scan_req)
+#define MYDRIVER_IOCTL_SCAN_REFINE         _IOWR(MYDRIVER_IOC_MAGIC, 0x09, struct mydriver_refine_req)
+#define MYDRIVER_IOCTL_HWBP_INSTALL        _IOWR(MYDRIVER_IOC_MAGIC, 0x0A, struct mydriver_hwbp_install_req)
+#define MYDRIVER_IOCTL_HWBP_REMOVE         _IOW(MYDRIVER_IOC_MAGIC, 0x0B, uint32_t)
+#define MYDRIVER_IOCTL_HWBP_CLEAR          _IO(MYDRIVER_IOC_MAGIC, 0x0C)
+#define MYDRIVER_IOCTL_HWBP_POLL           _IOWR(MYDRIVER_IOC_MAGIC, 0x0D, struct mydriver_hwbp_poll_req)
+#define MYDRIVER_IOCTL_HWBP_INSTALL_EX     _IOWR(MYDRIVER_IOC_MAGIC, 0x0E, struct mydriver_hwbp_install_ex_req)
+#define MYDRIVER_IOCTL_HWBP_SET_OVERRIDES  _IOW(MYDRIVER_IOC_MAGIC, 0x0F, struct mydriver_hwbp_overrides_req)
 
 #endif

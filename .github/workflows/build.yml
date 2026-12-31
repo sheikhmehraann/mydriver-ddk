@@ -51,15 +51,21 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc-aarch64-linux-gnu
-      - name: Build mydriver_cli
+      - name: Build mydriver_cli and libforgex_shim.so
         working-directory: client
         run: |
-          make CC=aarch64-linux-gnu-gcc CFLAGS="-O2 -Wall -Wextra -Werror -static"
-          file mydriver_cli
+          make CC=aarch64-linux-gnu-gcc CFLAGS="-O2 -Wall -Wextra -Werror -static" mydriver_cli
+          NDK_CC=$(ls -1 /usr/local/lib/android/sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang | head -n 1)
+          echo "Using NDK_CC=$NDK_CC"
+          "$NDK_CC" -O2 -Wall -Wextra -Werror -fPIC -shared -o libforgex_shim.so forgex_shim.c -ldl
+          file mydriver_cli libforgex_shim.so
+          readelf -d libforgex_shim.so | grep NEEDED
       - uses: actions/upload-artifact@v4
         with:
           name: mydriver-cli-aarch64
-          path: client/mydriver_cli
+          path: |
+            client/mydriver_cli
+            client/libforgex_shim.so
 
   build-device-6-12-58:
     runs-on: ubuntu-24.04

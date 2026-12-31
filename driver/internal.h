@@ -26,6 +26,8 @@ int mydriver_hwbp_init(void);
 void mydriver_hwbp_exit(void);
 void mydriver_hwbp_get_caps(u32 *brps, u32 *wrps, u32 *active, int *ready);
 int mydriver_hwbp_install(struct mydriver_hwbp_install_req *req);
+int mydriver_hwbp_install_ex(struct mydriver_hwbp_install_ex_req *req);
+int mydriver_hwbp_set_overrides(const struct mydriver_hwbp_overrides_req *req);
 int mydriver_hwbp_remove(u32 tracker_id);
 void mydriver_hwbp_clear_all(void);
 int mydriver_hwbp_poll(struct mydriver_hwbp_poll_req *req);
