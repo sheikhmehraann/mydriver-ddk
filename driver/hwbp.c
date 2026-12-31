@@ -178,8 +178,9 @@ int mydriver_hwbp_install(struct mydriver_hwbp_install_req *req)
 	if (!g_next_id)
 		g_next_id = 1;
 
-	bp = register_user_hw_breakpoint(&attr, hwbp_overflow_cb,
-					 (void *)(unsigned long)id, task);
+	bp = perf_event_create_kernel_counter(&attr, -1, task,
+						 hwbp_overflow_cb,
+						 (void *)(unsigned long)id);
 	put_task_struct(task);
 
 	if (IS_ERR(bp)) {
@@ -221,7 +222,7 @@ int mydriver_hwbp_remove(u32 tracker_id)
 
 	if (!bp)
 		return -ENOENT;
-	unregister_hw_breakpoint(bp);
+	perf_event_release_kernel(bp);
 	return 0;
 #endif
 }
@@ -243,7 +244,7 @@ void mydriver_hwbp_clear_all(void)
 	mutex_unlock(&g_hwbp_lock);
 
 	for (i = 0; i < count; i++)
-		unregister_hw_breakpoint(to_free[i]);
+		perf_event_release_kernel(to_free[i]);
 #endif
 }
 

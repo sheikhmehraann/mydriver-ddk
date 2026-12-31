@@ -70,6 +70,7 @@ jobs:
       - name: Clone android16-6.12.58_r00
         run: |
           git clone --depth 1 --branch android16-6.12.58_r00 https://android.googlesource.com/kernel/common /tmp/k61258
+          rm -rf /tmp/k61258/.git
       - name: Configure and prepare 6.12.58-android16-6
         run: |
           cd /tmp/k61258
@@ -89,6 +90,7 @@ jobs:
           make -j"$(nproc)" ARCH=arm64 LLVM=1 LLVM_IAS=1 HOSTCFLAGS="-Wno-error=incompatible-pointer-types-discards-qualifiers -I/usr/include/libdwarf" vmlinux modules
       - name: Build mydriver.ko for 6.12.58-android16-6
         run: |
+          cp "$GITHUB_WORKSPACE/scripts/device-6.12.58.symvers" /tmp/k61258/Module.symvers
           make -C /tmp/k61258 M="$GITHUB_WORKSPACE/driver" ARCH=arm64 LLVM=1 LLVM_IAS=1 HOSTCFLAGS="-Wno-error=incompatible-pointer-types-discards-qualifiers -I/usr/include/libdwarf" modules -j"$(nproc)"
           modinfo "$GITHUB_WORKSPACE/driver/mydriver.ko"
       - uses: actions/upload-artifact@v4
