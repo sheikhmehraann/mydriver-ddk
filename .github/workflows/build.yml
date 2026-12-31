@@ -90,7 +90,18 @@ jobs:
           make -j"$(nproc)" ARCH=arm64 LLVM=1 LLVM_IAS=1 HOSTCFLAGS="-Wno-error=incompatible-pointer-types-discards-qualifiers -I/usr/include/libdwarf" vmlinux modules
       - name: Build mydriver.ko for 6.12.58-android16-6
         run: |
-          cp "$GITHUB_WORKSPACE/scripts/device-6.12.58.symvers" /tmp/k61258/Module.symvers
+          python3 -c '
+          dev = {}
+          for l in open("scripts/device-6.12.58.symvers"):
+              p = l.strip().split("\t")
+              if len(p) >= 2: dev[p[1]] = p[0]
+          out = []
+          for l in open("/tmp/k61258/Module.symvers"):
+              p = l.rstrip("\r\n").split("\t")
+              if len(p) >= 4 and p[1] in dev: p[0] = dev[p[1]]
+              out.append("\t".join(p))
+          open("/tmp/k61258/Module.symvers", "w").write("\n".join(out) + "\n")
+          '
           make -C /tmp/k61258 M="$GITHUB_WORKSPACE/driver" ARCH=arm64 LLVM=1 LLVM_IAS=1 HOSTCFLAGS="-Wno-error=incompatible-pointer-types-discards-qualifiers -I/usr/include/libdwarf" modules -j"$(nproc)"
           modinfo "$GITHUB_WORKSPACE/driver/mydriver.ko"
       - uses: actions/upload-artifact@v4
