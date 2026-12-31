@@ -175,11 +175,11 @@ static long handle_hwbp_caps(void *arg2, size_t arg3)
 
 	caps[0] = info.hwbp_brps;
 	caps[1] = info.hwbp_wrps;
-	caps[2] = MYDRIVER_MAX_HWBP_OVERRIDES;
-	caps[3] = (info.flags & MYDRIVER_FLAG_HWBP_READY) ? 1U : 0U;
+	caps[2] = (info.flags & MYDRIVER_FLAG_HWBP_READY) ? 1U : 0U;
+	caps[3] = MYDRIVER_MAX_HWBP_OVERRIDES;
 	caps[4] = 0x320U;
 	caps[5] = 0xc0U;
-	caps[6] = (2U << 24) | 32U;
+	caps[6] = (2U << 24) | 0x27U;
 	caps[7] = (info.flags & MYDRIVER_FLAG_HWBP_READY) ? 1U : 0U;
 	memcpy(arg2, caps, sizeof(caps));
 	return 0;
