@@ -61,6 +61,40 @@ jobs:
           name: mydriver-cli-aarch64
           path: client/mydriver_cli
 
+  build-device-6-12-58:
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/feicong/droid-ddk:android16-6.12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone android16-6.12.58_r00
+        run: |
+          git clone --depth 1 --branch android16-6.12.58_r00 https://android.googlesource.com/kernel/common /tmp/k61258
+      - name: Configure and prepare 6.12.58-android16-6
+        run: |
+          cd /tmp/k61258
+          make ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig
+          ./scripts/config --file .config \
+            --set-str LOCALVERSION "-android16-6-g59d87130986d-ab15472332-4k" \
+            --disable LOCALVERSION_AUTO \
+            --enable LTO_NONE \
+            --disable LTO_CLANG_THIN \
+            --disable LTO_CLANG_FULL \
+            --enable MODVERSIONS \
+            --enable CFI_CLANG \
+            --enable CFI_ICALL_NORMALIZE_INTEGERS
+          make ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          make -j"$(nproc)" ARCH=arm64 LLVM=1 LLVM_IAS=1 modules_prepare
+          make -j"$(nproc)" ARCH=arm64 LLVM=1 LLVM_IAS=1 vmlinux
+      - name: Build mydriver.ko for 6.12.58-android16-6
+        run: |
+          make -C /tmp/k61258 M="$GITHUB_WORKSPACE/driver" ARCH=arm64 LLVM=1 LLVM_IAS=1 KBUILD_MODPOST_WARN=1 modules -j"$(nproc)"
+          modinfo "$GITHUB_WORKSPACE/driver/mydriver.ko"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mydriver-device-6.12.58
+          path: driver/mydriver.ko
+
   verify-ko:
     needs: [build-ko, build-client]
     runs-on: ubuntu-24.04
