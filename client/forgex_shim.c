@@ -4,6 +4,7 @@
 #include <pthread.h>
 #include <stdarg.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/syscall.h>
@@ -37,6 +38,11 @@ struct shim_tracker {
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static int g_fd = -1;
 static struct shim_tracker g_trackers[MAX_SHIM_TRACKERS];
+
+__attribute__((constructor)) static void forgex_shim_init(void)
+{
+	unsetenv("LD_PRELOAD");
+}
 
 static inline long raw_syscall6(long n, long a1, long a2, long a3,
 				long a4, long a5, long a6)
