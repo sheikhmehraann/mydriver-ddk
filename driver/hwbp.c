@@ -55,25 +55,39 @@ static void read_arm64_debug_caps(u32 *brps, u32 *wrps)
 
 #ifdef CONFIG_HAVE_HW_BREAKPOINT
 #ifdef CONFIG_ARM64
+#include <linux/thread_info.h>
+
 static void apply_fp_override(u32 type, u32 reg, u64 val)
 {
 	u64 cpacr;
 	u32 v32;
+	u64 *vp;
 
 	if (reg >= 32)
 		return;
+
 	asm volatile("mrs %0, cpacr_el1" : "=r"(cpacr));
-	if (((cpacr >> 20) & 3) != 3)
+	if (((cpacr >> 20) & 3) != 3 || test_thread_flag(TIF_FOREIGN_FPSTATE)) {
+		vp = (u64 *)&current->thread.uw.fpsimd_state.vregs[reg];
+		if (type == MYDRIVER_OV_FP_S)
+			*(u32 *)vp = (u32)val;
+		else if (type == MYDRIVER_OV_FP_D)
+			vp[0] = val;
+		else if (type == MYDRIVER_OV_FPSR)
+			vp[1] = val;
 		return;
+	}
 
 	v32 = (u32)val;
 	switch (reg) {
 #define CASE_FP(N) \
 	case N: \
 		if (type == MYDRIVER_OV_FP_S) \
-			asm volatile(".arch_extension fp\n\tfmov s" #N ", %w0" :: "r"(v32)); \
+			asm volatile(".arch_extension simd\n\tins v" #N ".s[0], %w0" :: "r"(v32)); \
+		else if (type == MYDRIVER_OV_FP_D) \
+			asm volatile(".arch_extension simd\n\tins v" #N ".d[0], %0" :: "r"(val)); \
 		else \
-			asm volatile(".arch_extension fp\n\tfmov d" #N ", %0" :: "r"(val)); \
+			asm volatile(".arch_extension simd\n\tins v" #N ".d[1], %0" :: "r"(val)); \
 		break
 	CASE_FP(0);  CASE_FP(1);  CASE_FP(2);  CASE_FP(3);
 	CASE_FP(4);  CASE_FP(5);  CASE_FP(6);  CASE_FP(7);
@@ -119,6 +133,7 @@ static void apply_tracker_overrides(u32 id, struct pt_regs *regs)
 			regs->pc = ovs[i].val;
 #endif
 		} else if (ovs[i].type == MYDRIVER_OV_FP_D ||
+			   ovs[i].type == MYDRIVER_OV_FPSR ||
 			   ovs[i].type == MYDRIVER_OV_FP_S) {
 #ifdef CONFIG_ARM64
 			apply_fp_override(ovs[i].type, ovs[i].reg, ovs[i].val);
