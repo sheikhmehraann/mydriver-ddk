@@ -1,0 +1,99 @@
+name: Build mydriver.ko
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upload-module:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mydriver-src
+          path: driver
+
+  build-ko:
+    needs: upload-module
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        tag:
+          - android13-5.15
+          - android14-5.15
+          - android14-6.1
+          - android15-6.1
+          - android15-6.6
+          - android16-6.6
+          - android16-6.12
+          - android17-6.12
+          - android17-6.18
+          - android18-6.18
+          - android18-7.3
+    steps:
+      - uses: feicong/android-kernel-build-action@v2
+        with:
+          tag: ${{ matrix.tag }}
+          arch: aarch64
+          module-path: mydriver-src
+          module-name: mydriver
+          registry: ghcr
+
+  build-client:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install aarch64 toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu
+      - name: Build mydriver_cli
+        working-directory: client
+        run: |
+          make CC=aarch64-linux-gnu-gcc CFLAGS="-O2 -Wall -Wextra -Werror -static"
+          file mydriver_cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mydriver-cli-aarch64
+          path: client/mydriver_cli
+
+  verify-ko:
+    needs: [build-ko, build-client]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install binutils and kmod
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils-aarch64-linux-gnu kmod
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Inspect and validate every .ko
+        run: |
+          mkdir -p bundle/client
+          cp artifacts/mydriver-cli-aarch64/mydriver_cli bundle/client/
+          for dir in artifacts/Image-*-aarch64; do
+            tag="${dir#artifacts/Image-}"
+            tag="${tag%-aarch64}"
+            ko="$(find "$dir" -name '*.ko' | head -n 1)"
+            test -n "$ko"
+            mkdir -p "bundle/${tag}"
+            cp "$ko" "bundle/${tag}/mydriver.ko"
+            echo "=== ${tag} ==="
+            file "bundle/${tag}/mydriver.ko"
+            /sbin/modinfo "bundle/${tag}/mydriver.ko"
+            echo "Undefined symbols:"
+            aarch64-linux-gnu-nm -u "bundle/${tag}/mydriver.ko" | sort -u
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mydriver-all-kernels
+          path: bundle
