@@ -73,6 +73,7 @@ jobs:
       - name: Configure and prepare 6.12.58-android16-6
         run: |
           cd /tmp/k61258
+          touch .scmversion
           make ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig
           ./scripts/config --file .config \
             --set-str LOCALVERSION "-android16-6-g59d87130986d-ab15472332-4k" \
