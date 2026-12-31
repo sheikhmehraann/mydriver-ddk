@@ -33,6 +33,8 @@ struct shim_tracker {
 	uint64_t addr;
 	uint32_t bp_type;
 	uint32_t tracker_id;
+	uint32_t override_count;
+	struct mydriver_hwbp_override overrides[MYDRIVER_MAX_HWBP_OVERRIDES];
 };
 
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -230,6 +232,10 @@ static long handle_hwbp_install(void *arg2, size_t arg3)
 	g_trackers[slot].addr = req.addr;
 	g_trackers[slot].bp_type = req.bp_type;
 	g_trackers[slot].tracker_id = req.tracker_id;
+	g_trackers[slot].override_count = req.override_count;
+	if (req.override_count)
+		memcpy(g_trackers[slot].overrides, req.overrides,
+		       req.override_count * sizeof(req.overrides[0]));
 	return 0;
 }
 
@@ -350,9 +356,64 @@ static long handle_hwbp_poll(void *arg2, size_t arg3)
 
 static long handle_hwbp_ctl(void *arg2, size_t arg3)
 {
-	(void)arg2;
-	(void)arg3;
-	return 0;
+	const uint8_t *in = (const uint8_t *)arg2;
+	struct mydriver_hwbp_overrides_req req;
+	int32_t pid;
+	uint32_t ov_type, reg;
+	uint64_t addr, val;
+	int fd;
+
+	if (!in || arg3 < 0x20)
+		return fail_errno(EINVAL);
+
+	memcpy(&pid, in + 0x00, 4);
+	memcpy(&ov_type, in + 0x04, 4);
+	memcpy(&addr, in + 0x08, 8);
+	memcpy(&reg, in + 0x10, 4);
+	memcpy(&val, in + 0x18, 8);
+	addr &= 0x00ffffffffffffffULL;
+
+	if (pid <= 0 || ov_type > 6 || reg > 0x20)
+		return fail_errno(EINVAL);
+
+	fd = ensure_driver();
+	if (fd < 0)
+		return -1;
+
+	for (int i = 0; i < MAX_SHIM_TRACKERS; i++) {
+		if (!g_trackers[i].used || g_trackers[i].pid != pid ||
+		    (g_trackers[i].addr & 0x00ffffffffffffffULL) != addr)
+			continue;
+
+		uint32_t idx = g_trackers[i].override_count;
+		uint32_t found = 0;
+
+		for (uint32_t j = 0; j < idx; j++) {
+			if (g_trackers[i].overrides[j].type == ov_type &&
+			    g_trackers[i].overrides[j].reg == reg) {
+				g_trackers[i].overrides[j].val = val;
+				found = 1;
+				break;
+			}
+		}
+		if (!found) {
+			if (idx >= MYDRIVER_MAX_HWBP_OVERRIDES)
+				return fail_errno(ENOSPC);
+			g_trackers[i].overrides[idx].type = ov_type;
+			g_trackers[i].overrides[idx].reg = reg;
+			g_trackers[i].overrides[idx].val = val;
+			g_trackers[i].override_count = idx + 1;
+		}
+
+		memset(&req, 0, sizeof(req));
+		req.tracker_id = g_trackers[i].tracker_id;
+		req.override_count = g_trackers[i].override_count;
+		memcpy(req.overrides, g_trackers[i].overrides,
+		       req.override_count * sizeof(req.overrides[0]));
+		return ioctl(fd, MYDRIVER_IOCTL_HWBP_SET_OVERRIDES, &req);
+	}
+
+	return fail_errno(ENOENT);
 }
 
 long syscall(long number, ...)
