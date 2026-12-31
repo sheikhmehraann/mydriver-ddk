@@ -71,9 +71,9 @@ static void apply_fp_override(u32 type, u32 reg, u64 val)
 #define CASE_FP(N) \
 	case N: \
 		if (type == MYDRIVER_OV_FP_S) \
-			asm volatile("fmov s" #N ", %w0" :: "r"(v32)); \
+			asm volatile(".arch_extension fp\n\tfmov s" #N ", %w0" :: "r"(v32)); \
 		else \
-			asm volatile("fmov d" #N ", %0" :: "r"(val)); \
+			asm volatile(".arch_extension fp\n\tfmov d" #N ", %0" :: "r"(val)); \
 		break
 	CASE_FP(0);  CASE_FP(1);  CASE_FP(2);  CASE_FP(3);
 	CASE_FP(4);  CASE_FP(5);  CASE_FP(6);  CASE_FP(7);
