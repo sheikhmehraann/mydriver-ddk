@@ -126,7 +126,7 @@ static long handle_probe(void *arg2, size_t arg3)
 	out[0x25] = 1;
 	out[0x26] = 1;
 	out[0x27] = 1;
-	return 0;
+	return (long)MYDRIVER_MAGIC;
 }
 
 static long handle_rw_single(void *arg2, size_t arg3)
